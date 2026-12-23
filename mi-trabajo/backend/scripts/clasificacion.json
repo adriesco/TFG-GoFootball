@@ -1,0 +1,22 @@
+[
+  [1,"Real Madrid","/escudos/liga/realmadrid.png",34,23,6,5,36,85],
+  [2,"FC Barcelona","/escudos/liga/barcelona.png",34,25,4,5,58,79],
+  [3,"Atlético de Madrid","/escudos/liga/atleticomadrid.png",34,19,10,5,29,67],
+  [4,"Athletic Club","/escudos/liga/athletic.png",34,16,13,5,24,61],
+  [5,"Villarreal","/escudos/liga/villareal.png",34,16,10,8,13,58],
+  [6,"Real Betis","/escudos/liga/betis.png",34,16,9,9,10,57],
+  [7,"Celta de Vigo","/escudos/liga/celta.png",34,13,7,14,0,46],
+  [8,"Osasuna","/escudos/liga/osasuna.png",34,12,9,13,-5,45],
+  [9,"Real Sociedad","/escudos/liga/realsociedad.png",34,11,11,12,-2,44],
+  [10,"Girona","/escudos/liga/girona.png",34,12,7,15,-7,43],
+  [11,"Sevilla","/escudos/liga/sevilla.png",34,11,8,15,-10,41],
+  [12,"Getafe","/escudos/liga/getafe.png",34,10,10,14,-12,40],
+  [13,"Rayo Vallecano","/escudos/liga/rayovallecano.png",34,10,9,15,-15,39],
+  [14,"Valencia","/escudos/liga/valencia.png",34,9,11,14,-18,38],
+  [15,"Alavés","/escudos/liga/alaves.png",34,9,10,15,-19,37],
+  [16,"Elche","/escudos/liga/elche.png",34,9,9,16,-21,36],
+  [17,"Oviedo","/escudos/liga/oviedo.png",34,8,8,18,-23,32],
+  [18,"Mallorca","/escudos/liga/mallorca.png",34,7,10,17,-25,31],
+  [19,"Levante","/escudos/liga/levante.png",34,6,11,17,-28,29],
+  [20,"Espanyol","/escudos/liga/espanyol.png",34,4,9,21,-35,21]
+]

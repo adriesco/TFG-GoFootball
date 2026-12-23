@@ -31,12 +31,17 @@ if (!Number.isInteger(saltosProxy) || saltosProxy < 0) {
 }
 
 const dbHost = process.env.DB_HOST || "localhost";
-const dbEnEsteEquipo = ["localhost", "127.0.0.1", "::1"].includes(dbHost);
+// La red interna de Railway ya va cifrada entre servicios.
+const dbEnRedSegura =
+  ["localhost", "127.0.0.1", "::1"].includes(dbHost) ||
+  dbHost.endsWith(".railway.internal");
 
 module.exports = {
   enProduccion,
   appOrigin,
   saltosProxy,
+  // Cabecera en la que el alojamiento indica la IP real del visitante.
+  cabeceraIp: process.env.CABECERA_IP || null,
   puerto: Number(process.env.PORT || 5000),
   db: {
     host: dbHost,
@@ -46,8 +51,8 @@ module.exports = {
     database: process.env.DB_NAME || "gofootball",
     // Con DB_SSL=true la conexión va cifrada y se comprueba el certificado.
     ssl: process.env.DB_SSL === "true" ? {} : undefined,
-    // Sin cifrado, MySQL 8 pide su clave pública al conectar. Solo es seguro
-    // aceptarla si la base de datos está en este mismo equipo.
-    allowPublicKeyRetrieval: dbEnEsteEquipo,
+    // Sin DB_SSL, MySQL 8 pide su clave pública al conectar. Solo es seguro
+    // aceptarla si nadie puede interponerse en la conexión.
+    allowPublicKeyRetrieval: dbEnRedSegura,
   },
 };

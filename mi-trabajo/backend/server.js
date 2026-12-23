@@ -1,3 +1,4 @@
+const net = require("net");
 const path = require("path");
 const express = require("express");
 const helmet = require("helmet");
@@ -46,6 +47,9 @@ app.use(
   })
 );
 
+// El alojamiento consulta esta ruta, sin HTTPS, para saber si la web está viva.
+app.get("/salud", (req, res) => res.send("ok"));
+
 if (config.enProduccion) {
   app.use((req, res, next) => {
     if (req.secure) return next();
@@ -56,11 +60,17 @@ if (config.enProduccion) {
   });
 }
 
+function ipVisitante(req) {
+  const ip = config.cabeceraIp && req.get(config.cabeceraIp);
+  return ipKeyGenerator(net.isIP(ip || "") ? ip : req.ip);
+}
+
 const limite = (opciones) =>
   rateLimit({
     windowMs: 15 * 60 * 1000,
     standardHeaders: true,
     legacyHeaders: false,
+    keyGenerator: ipVisitante,
     message: {
       success: false,
       message: "Demasiados intentos. Espera unos minutos y vuelve a probar.",
@@ -77,7 +87,7 @@ const limiteLoginCuenta = limite({
   keyGenerator: (req) =>
     typeof req.body?.email === "string"
       ? req.body.email.trim().toLowerCase().slice(0, 100)
-      : ipKeyGenerator(req.ip),
+      : ipVisitante(req),
 });
 const limiteRegistro = limite({ windowMs: 60 * 60 * 1000, limit: 10 });
 const limitePassword = limite({
@@ -295,6 +305,9 @@ async function arrancar() {
     console.log(`Servidor en el puerto ${config.puerto}`);
   });
 }
+
+// Al publicar una versión nueva, el alojamiento pide a la anterior que termine.
+process.once("SIGTERM", () => process.exit(0));
 
 arrancar().catch((err) => {
   console.error("No se pudo arrancar:", err.message || err.code);

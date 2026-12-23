@@ -7,6 +7,7 @@
 const bcrypt = require("bcryptjs");
 const mysql = require("mysql2/promise");
 const { db } = require("../config");
+const { SESIONES } = require("./tablas");
 
 const aplicar = process.argv.includes("--aplicar");
 const esHash = (p) => /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(p);
@@ -39,14 +40,7 @@ async function main() {
       return;
     }
 
-    await con.query(`CREATE TABLE IF NOT EXISTS sesiones (
-      token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
-      user_id INT NOT NULL,
-      expira DATETIME NOT NULL,
-      INDEX idx_sesiones_expira (expira),
-      CONSTRAINT fk_sesiones_user FOREIGN KEY (user_id)
-        REFERENCES users (id) ON DELETE CASCADE
-    )`);
+    await con.query(SESIONES);
     if (!indices.length) {
       await con.query("ALTER TABLE users ADD UNIQUE KEY uq_users_usuario (usuario)");
     }
