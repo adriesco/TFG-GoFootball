@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import Footer from "../components/Footer";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { recordarUsuario } from "../sesion";
 
 function IniciarSesion() {
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ function IniciarSesion() {
     setError("");
 
     try {
-      const response = await fetch("http://localhost:5000/login", {
+      const response = await fetch("/api/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -47,15 +48,7 @@ function IniciarSesion() {
         );
       }
 
-      localStorage.setItem("usuario", data.user.usuario);
-      localStorage.setItem(
-        "nombreUsuario",
-        data.user.nombre || data.user.usuario
-      );
-      localStorage.setItem(
-        "avatarSeleccionado",
-        data.user.avatar || "default.avif"
-      );
+      recordarUsuario(data.user);
 
       toast.success("Inicio de sesión exitoso");
 

@@ -28,3 +28,8 @@ backend/users/.env
 
 backend/__pycache__
 backend/*/__pycache__
+
+# Claves y configuración privada
+.env
+.env.*
+!.env.example

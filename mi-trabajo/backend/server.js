@@ -1,98 +1,158 @@
-require("dotenv").config();
+const path = require("path");
 const express = require("express");
-const mysql = require("mysql2/promise"); // Usamos la versión Promise
-const cors = require("cors");
+const helmet = require("helmet");
+const bcrypt = require("bcryptjs");
+const mysql = require("mysql2/promise");
+const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
+const config = require("./config");
+const validar = require("./validacion");
+const { crearSesion, cerrarSesion, requiereSesion } = require("./sesiones");
 
-const app = express();
+const COSTE_HASH = 12;
+// Se compara contra este hash cuando el email no existe, para que la respuesta
+// tarde lo mismo y no se pueda averiguar qué correos están registrados.
+const HASH_FALSO = bcrypt.hashSync("no-es-una-cuenta", COSTE_HASH);
 
-// Configuración de CORS
-app.use(
-  cors({
-    origin: true,
-    credentials: true,
-  })
-);
-
-// Middleware para parsear JSON
-app.use(express.json());
-
-// Conexión a MySQL
 const pool = mysql.createPool({
-  host: "localhost",
-  user: "root",
-  password: "Gordo2005.",
-  database: "gofootball",
+  ...config.db,
   waitForConnections: true,
   connectionLimit: 10,
 });
 
+const app = express();
+app.set("trust proxy", config.saltosProxy);
+
+// ================== PROTECCIONES GENERALES ================== //
+
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        // react-toastify añade sus estilos desde el código.
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:"],
+        fontSrc: ["'self'"],
+        connectSrc: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+        upgradeInsecureRequests: config.enProduccion ? [] : null,
+      },
+    },
+    strictTransportSecurity: config.enProduccion
+      ? { maxAge: 31536000, includeSubDomains: false }
+      : false,
+  })
+);
+
+if (config.enProduccion) {
+  app.use((req, res, next) => {
+    if (req.secure) return next();
+    if (req.method === "GET" || req.method === "HEAD") {
+      return res.redirect(308, config.appOrigin + (req.url.startsWith("/") ? req.url : "/"));
+    }
+    res.status(403).json({ success: false, message: "Se necesita HTTPS" });
+  });
+}
+
+const limite = (opciones) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      success: false,
+      message: "Demasiados intentos. Espera unos minutos y vuelve a probar.",
+    },
+    ...opciones,
+  });
+
+const limiteGeneral = limite({ limit: 300 });
+const limiteLoginIp = limite({ limit: 10, skipSuccessfulRequests: true });
+// Frena a quien prueba contraseñas de una misma cuenta desde muchas IP.
+const limiteLoginCuenta = limite({
+  limit: 30,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) =>
+    typeof req.body?.email === "string"
+      ? req.body.email.trim().toLowerCase().slice(0, 100)
+      : ipKeyGenerator(req.ip),
+});
+const limiteRegistro = limite({ windowMs: 60 * 60 * 1000, limit: 10 });
+const limitePassword = limite({
+  limit: 5,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => String(req.user.id),
+});
+
+const api = express.Router();
+app.use("/api", api);
+
+api.use(limiteGeneral);
+api.use((req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  // Contra CSRF: los cambios solo se aceptan si vienen de nuestra propia web.
+  if (
+    !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
+    req.headers.origin !== config.appOrigin
+  ) {
+    return res
+      .status(403)
+      .json({ success: false, message: "Petición no permitida" });
+  }
+  next();
+});
+api.use(express.json({ limit: "10kb" }));
+
+// Express 4 no recoge los errores de las funciones async.
+const ruta = (fn) => (req, res, next) => fn(req, res, next).catch(next);
+const conSesion = ruta(requiereSesion(pool));
+
 // ================== RUTAS ================== //
 
-// Ruta de Registro (la que ya tenías)
-app.post("/registro", async (req, res) => {
-  console.log("📨 Body recibido:", req.body);
+api.post(
+  "/registro",
+  limiteRegistro,
+  ruta(async (req, res) => {
+    const nombre = validar.nombre(req.body.nombre);
+    const usuario = validar.usuario(req.body.usuario);
+    const email = validar.email(req.body.email);
+    const password = validar.passwordNueva(req.body.password);
 
-  const { nombre, email, password, usuario } = req.body;
-  if (!nombre?.trim() || !email?.includes("@") || !password) {
-    return res.status(400).json({
-      error: "Validación fallida",
-      requeridos: {
-        nombre: "string no vacío",
-        email: "debe contener @",
-        password: "string no vacío",
-      },
-      recibido: req.body,
-    });
-  }
-
-  try {
-    const [result] = await pool.query(
-      `INSERT INTO users (nombre, usuario, email, password) 
-       VALUES (?, ?, ?, ?)`,
-      [nombre, usuario || null, email, password]
+    await pool.execute(
+      "INSERT INTO users (nombre, usuario, email, password) VALUES (?, ?, ?, ?)",
+      [nombre, usuario, email, await bcrypt.hash(password, COSTE_HASH)]
     );
+    res.status(201).json({ success: true });
+  })
+);
 
-    console.log("✅ Registro exitoso. ID:", result.insertId);
-    res.json({ success: true, id: result.insertId });
-  } catch (err) {
-    console.error("💥 Error MySQL:", err.code, err.message);
-    res.status(500).json({
-      error: "Error en base de datos",
-      detalle: err.message,
-      código: err.code,
-    });
-  }
-});
-// Ruta de Login corregida
-app.post("/login", async (req, res) => {
-  console.log("📨 Body recibido:", req.body);
+api.post(
+  "/login",
+  limiteLoginIp,
+  limiteLoginCuenta,
+  ruta(async (req, res) => {
+    const email = validar.email(req.body.email);
+    const password = validar.passwordActual(req.body.password);
 
-  const { email, password } = req.body;
-  if (!email?.includes("@") || !password) {
-    return res.status(400).json({
-      success: false,
-      error: "Validación fallida",
-      message: "Email y contraseña son requeridos",
-    });
-  }
-
-  try {
-    const [rows] = await pool.query(
-      `SELECT * FROM users WHERE email = ? AND password = ?`,
-      [email, password]
+    const [filas] = await pool.execute(
+      "SELECT id, nombre, usuario, email, avatar, password FROM users WHERE email = ?",
+      [email]
     );
-
-    if (rows.length === 0) {
-      return res.status(401).json({
-        success: false,
-        error: "Usuario no encontrado",
-        message: "Email o contraseña incorrectos",
-      });
+    const user = filas[0];
+    const correcta = await bcrypt.compare(
+      password,
+      user ? user.password : HASH_FALSO
+    );
+    if (!user || !correcta) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Email o contraseña incorrectos" });
     }
 
-    const user = rows[0];
-    console.log("✅ Login exitoso. Usuario:", user.usuario);
-
+    await cerrarSesion(pool, req, res);
+    await crearSesion(pool, res, user.id);
     res.json({
       success: true,
       user: {
@@ -102,169 +162,141 @@ app.post("/login", async (req, res) => {
         avatar: user.avatar,
       },
     });
-  } catch (err) {
-    console.error("💥 Error MySQL:", err);
-    res.status(500).json({
-      success: false,
-      error: "Error en base de datos",
-      message: err.message,
-    });
-  }
+  })
+);
+
+api.post(
+  "/logout",
+  ruta(async (req, res) => {
+    await cerrarSesion(pool, req, res);
+    res.json({ success: true });
+  })
+);
+
+// Las rutas de perfil actúan siempre sobre el usuario de la sesión, nunca sobre
+// un nombre que mande el navegador.
+api.get("/perfil", conSesion, (req, res) => {
+  const { nombre, usuario, email, avatar } = req.user;
+  res.json({ success: true, user: { nombre, usuario, email, avatar } });
 });
 
-// Ruta para obtener los datos de un usuario por su nombre de usuario
-app.get("/usuario/:username", async (req, res) => {
-  const { username } = req.params;
+api.post(
+  "/perfil",
+  conSesion,
+  ruta(async (req, res) => {
+    await pool.execute(
+      "UPDATE users SET nombre = ?, email = ?, usuario = ?, avatar = ? WHERE id = ?",
+      [
+        validar.nombre(req.body.name),
+        validar.email(req.body.email),
+        validar.usuario(req.body.username),
+        validar.avatar(req.body.avatar),
+        req.user.id,
+      ]
+    );
+    res.json({ success: true, message: "Perfil actualizado correctamente" });
+  })
+);
 
-  try {
-    const [rows] = await pool.query(`SELECT * FROM users WHERE usuario = ?`, [
-      username,
+api.post(
+  "/cambiar-password",
+  conSesion,
+  limitePassword,
+  ruta(async (req, res) => {
+    const actual = validar.passwordActual(req.body.currentPassword);
+    const nueva = validar.passwordNueva(req.body.newPassword);
+
+    const [filas] = await pool.execute(
+      "SELECT password FROM users WHERE id = ?",
+      [req.user.id]
+    );
+    if (!filas[0] || !(await bcrypt.compare(actual, filas[0].password))) {
+      return res
+        .status(403)
+        .json({ success: false, message: "Contraseña actual incorrecta" });
+    }
+
+    await pool.execute("UPDATE users SET password = ? WHERE id = ?", [
+      await bcrypt.hash(nueva, COSTE_HASH),
+      req.user.id,
     ]);
+    // Se cierran todas las sesiones abiertas y se abre una nueva aquí.
+    await pool.execute("DELETE FROM sesiones WHERE user_id = ?", [req.user.id]);
+    await crearSesion(pool, res, req.user.id);
+    res.json({ success: true, message: "Contraseña actualizada correctamente" });
+  })
+);
 
-    if (rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Usuario no encontrado",
-      });
-    }
+api.get(
+  "/clasificacion",
+  ruta(async (req, res) => {
+    const [equipos] = await pool.execute(
+      `SELECT posicion, nombre, escudo_url, pj, g, e, p, dg, pts
+       FROM clasificacion_laliga ORDER BY posicion ASC`
+    );
+    res.json({ success: true, equipos });
+  })
+);
 
-    const user = rows[0];
-    res.json({
-      success: true,
-      user: {
-        nombre: user.nombre,
-        email: user.email,
-        usuario: user.usuario,
-        avatar: user.avatar,
-      },
-    });
-  } catch (err) {
-    console.error("💥 Error al obtener usuario:", err.message);
-    res.status(500).json({
-      success: false,
-      message: "Error en el servidor",
-    });
-  }
+api.use((req, res) => {
+  res.status(404).json({ success: false, message: "No encontrado" });
 });
 
-// Ruta para actualizar el perfil
-app.post("/actualizar-perfil", async (req, res) => {
-  const { username, name, email, newUsername, avatar } = req.body;
+// ================== WEB ================== //
 
-  if (!username || !name || !email || !newUsername) {
-    return res.status(400).json({
+// En producción el mismo servidor entrega la web ya compilada (npm run build).
+if (config.enProduccion) {
+  const dist = path.join(__dirname, "..", "dist");
+  app.use(express.static(dist, { dotfiles: "ignore" }));
+  app.get("*", (req, res, next) => {
+    // Una dirección con extensión es un archivo que no existe, no una pantalla.
+    if (/\.[^/]+$/.test(req.path) || req.path.includes("/.")) return next();
+    res.sendFile(path.join(dist, "index.html"));
+  });
+}
+
+app.use((req, res) => res.status(404).send("No encontrado"));
+
+// ================== ERRORES ================== //
+
+// El detalle se queda en el servidor; al navegador solo va un mensaje general.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err instanceof validar.ErrorValidacion) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+  if (err.code === "ER_DUP_ENTRY") {
+    return res.status(409).json({
       success: false,
-      message: "Todos los campos son obligatorios",
+      message: "Ese email o nombre de usuario ya está en uso",
     });
   }
-
-  try {
-    const [result] = await pool.query(
-      `UPDATE users 
-       SET nombre = ?, email = ?, usuario = ?, avatar = ? 
-       WHERE usuario = ?`,
-      [name, email, newUsername, avatar, username]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Usuario no encontrado",
-      });
-    }
-
-    res.json({
-      success: true,
-      message: "Perfil actualizado correctamente",
-    });
-  } catch (error) {
-    console.error("💥 Error al actualizar perfil:", error.message);
-    res.status(500).json({
-      success: false,
-      message: "Error al actualizar el perfil",
-    });
+  if (err.status >= 400 && err.status < 500) {
+    return res
+      .status(err.status)
+      .json({ success: false, message: "Petición no válida" });
   }
-});
-
-// Ruta para cambiar la contraseña (sin bcrypt)
-app.post("/cambiar-password", async (req, res) => {
-  const { username, currentPassword, newPassword } = req.body;
-
-  if (!username || !currentPassword || !newPassword) {
-    return res.status(400).json({
-      success: false,
-      message: "Todos los campos son obligatorios",
-    });
-  }
-
-  try {
-    // 1. Obtener la contraseña actual
-    const [rows] = await pool.query(
-      "SELECT password FROM users WHERE usuario = ?",
-      [username]
-    );
-
-    if (rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Usuario no encontrado",
-      });
-    }
-
-    const contraseñaHasheada = rows[0].password;
-
-    // 2. Comparar directamente (sin bcrypt)
-    if (currentPassword !== contraseñaHasheada) {
-      return res.status(401).json({
-        success: false,
-        message: "Contraseña actual incorrecta",
-      });
-    }
-
-    // 3. Actualizar la contraseña directamente
-    await pool.query("UPDATE users SET password = ? WHERE usuario = ?", [
-      newPassword,
-      username,
-    ]);
-
-    res.json({
-      success: true,
-      message: "Contraseña actualizada correctamente",
-    });
-  } catch (error) {
-    console.error("💥 Error al cambiar contraseña:", error.message);
-    res.status(500).json({
-      success: false,
-      message: "Error al cambiar la contraseña",
-    });
-  }
-});
-
-// Obtener clasificación de LaLiga
-app.get("/api/clasificacion", async (req, res) => {
-  try {
-    const [rows] = await pool.query(
-      `SELECT * 
-       FROM clasificacion_laliga 
-       ORDER BY posicion ASC`
-    );
-
-    res.json({
-      success: true,
-      equipos: rows,
-    });
-  } catch (err) {
-    console.error("💥 Error al obtener clasificación:", err.message);
-    res.status(500).json({
-      success: false,
-      message: "Error al obtener la clasificación",
-    });
-  }
+  console.error("Error interno:", err.code || err.name, err.message);
+  res.status(500).json({ success: false, message: "Error en el servidor" });
 });
 
 // ================== SERVIDOR ================== //
-// Puerto configurable
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Servidor en http://localhost:${PORT}`);
+
+async function arrancar() {
+  try {
+    await pool.query("SELECT 1 FROM sesiones LIMIT 1");
+  } catch (err) {
+    if (err.code === "ER_NO_SUCH_TABLE") {
+      throw new Error("Falta preparar la base de datos: ejecuta npm run migrar");
+    }
+    throw err;
+  }
+  app.listen(config.puerto, () => {
+    console.log(`Servidor en el puerto ${config.puerto}`);
+  });
+}
+
+arrancar().catch((err) => {
+  console.error("No se pudo arrancar:", err.message || err.code);
+  process.exit(1);
 });

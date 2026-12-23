@@ -6,16 +6,16 @@ import Footer from "./Footer";
 
 function Clasificación() {
   const [equipos, setEquipos] = useState([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/clasificacion")
+    fetch("/api/clasificacion")
       .then((res) => res.json())
       .then((data) => {
         if (data.success) setEquipos(data.equipos);
         else setError("Error al obtener la clasificación");
       })
-      .catch(() => setError("Error al cargar los datos"))
-      .finally(() => setLoading(false));
+      .catch(() => setError("Error al cargar los datos"));
   }, []);
 
   // Colores según posición
@@ -64,6 +64,8 @@ function Clasificación() {
       <h2 className="text-3xl sm:text-4xl font-extrabold mb-1 tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white to-green-300">
         Clasificación LaLiga EA
       </h2>
+
+      {error && <p className="text-red-300 mt-4">{error}</p>}
 
       <div className="bg-gray-800/50 rounded-lg overflow-hidden shadow-lg mt-5 mb-5">
         {/* Cabecera de tabla */}

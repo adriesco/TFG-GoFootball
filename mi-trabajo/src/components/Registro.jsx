@@ -44,15 +44,15 @@ export default function Registro() {
       return;
     }
 
-    // Validación de contraseña mínima (6 caracteres, por ejemplo)
-    if (formData.password.length < 6) {
-      toast.error("⚠️ La contraseña debe tener al menos 6 caracteres");
+    // Validación de contraseña mínima (el servidor la vuelve a comprobar)
+    if (formData.password.length < 8) {
+      toast.error("⚠️ La contraseña debe tener al menos 8 caracteres");
       setIsLoading(false);
       return;
     }
 
     try {
-      const response = await fetch("http://localhost:5000/registro", {
+      const response = await fetch("/api/registro", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -68,12 +68,8 @@ export default function Registro() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Error en el registro");
+        throw new Error(data.message || "Error en el registro");
       }
-
-      localStorage.setItem("usuario", formData.usuario);
-      localStorage.setItem("email", formData.email);
-      localStorage.setItem("nombre", formData.nombre);
 
       toast.success("Usuario registrado con éxito");
       setTimeout(() => {

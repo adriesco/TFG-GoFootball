@@ -66,28 +66,10 @@ export default function Premium() {
           </div>
 
           <form className="space-y-4">
-            <input
-              type="text"
-              placeholder="Nombre en la tarjeta"
-              className="w-full p-3 rounded bg-gray-700 text-white focus:outline-none"
-            />
-            <input
-              type="text"
-              placeholder="Número de tarjeta"
-              className="w-full p-3 rounded bg-gray-700 text-white focus:outline-none"
-            />
-            <div className="flex gap-4">
-              <input
-                type="text"
-                placeholder="MM/AA"
-                className="w-1/2 p-3 rounded bg-gray-700 text-white focus:outline-none"
-              />
-              <input
-                type="text"
-                placeholder="CVV"
-                className="w-1/2 p-3 rounded bg-gray-700 text-white focus:outline-none"
-              />
-            </div>
+            <p className="text-center text-gray-300">
+              Esto es una demostración: no se cobra nada ni se piden datos de
+              pago.
+            </p>
 
             <button
               type="button"

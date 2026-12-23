@@ -1,29 +1,22 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { cerrarSesion, olvidarUsuario, recordarUsuario } from "../sesion";
 
 function HeaderMainHome() {
   const [avatar, setAvatar] = useState("default.avif");
   const [nombreUsuario, setNombreUsuario] = useState("Usuario");
   const [loading, setLoading] = useState(true);
-  const [notifications, setNotifications] = useState([]);
-  const [showNotifications, setShowNotifications] = useState(false);
 
   useEffect(() => {
     const fetchUserData = async () => {
       try {
-        // 1. Obtener el username del localStorage
-        const username =
-          localStorage.getItem("usuario") || localStorage.getItem("username");
+        const response = await fetch("/api/perfil");
 
-        if (!username) {
-          setLoading(false);
+        // Sin sesión se muestra la página como visitante
+        if (response.status === 401) {
+          olvidarUsuario();
           return;
         }
-
-        // 2. Hacer la petición a la API
-        const response = await fetch(
-          `http://localhost:5000/usuario/${username}`
-        );
 
         if (!response.ok) {
           throw new Error("Error al obtener datos del usuario");
@@ -31,28 +24,10 @@ function HeaderMainHome() {
 
         const data = await response.json();
 
-        // 3. Actualizar el estado con los datos del usuario
         if (data.success && data.user) {
-          setNombreUsuario(data.user.nombre || data.user.username || username);
-          setAvatar(data.user.avatar || "default.avif");
-
-          // Guardar en localStorage para futuras cargas rápidas
-          localStorage.setItem(
-            "nombreUsuario",
-            data.user.nombre || data.user.username || username
-          );
-          if (data.user.avatar) {
-            localStorage.setItem("avatarSeleccionado", data.user.avatar);
-          }
-        }
-
-        // Obtener notificaciones (ejemplo)
-        const notifResponse = await fetch(
-          `http://localhost:5000/notificaciones/${username}`
-        );
-        if (notifResponse.ok) {
-          const notifData = await notifResponse.json();
-          setNotifications(notifData.notificaciones || []);
+          setNombreUsuario(data.user.nombre || data.user.usuario);
+          setAvatar(data.user.avatar || "/default.avif");
+          recordarUsuario(data.user);
         }
       } catch (error) {
         // Usar datos del localStorage como fallback
@@ -156,7 +131,11 @@ function HeaderMainHome() {
         </button>
 
         <button className="p-1 focus:outline-none focus:ring-2 focus:ring-gray-00 rounded hover:bg-gray-700 transition">
-          <Link to="/iniciarsesion" title="Iniciar Sesión">
+          <Link
+            to="/iniciarsesion"
+            title="Cerrar sesión"
+            onClick={() => cerrarSesion().catch(console.error)}
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="27"

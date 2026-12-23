@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { cerrarSesion } from "../sesion";
 
 function HeaderLigas() {
   const [avatar, setAvatar] = useState("default.avif");
@@ -46,7 +47,11 @@ function HeaderLigas() {
         </select>
 
         <button className="p-1 focus:outline-none focus:ring-2 focus:ring-yellow-400 rounded hover:bg-yellow-500 transition">
-          <Link to="/iniciarsesion" title="Iniciar Sesión">
+          <Link
+            to="/iniciarsesion"
+            title="Cerrar sesión"
+            onClick={() => cerrarSesion().catch(console.error)}
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="27"

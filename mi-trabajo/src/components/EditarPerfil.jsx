@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/ReactToastify.css";
+import { olvidarUsuario, recordarUsuario } from "../sesion";
 
 export const EditarPerfil = () => {
   const navigate = useNavigate();
@@ -33,14 +34,12 @@ export const EditarPerfil = () => {
   useEffect(() => {
     const loadUserData = async () => {
       try {
-        const username = localStorage.getItem("usuario");
-        if (!username) {
-          throw new Error("No hay usuario logueado");
+        const response = await fetch("/api/perfil");
+        if (response.status === 401) {
+          olvidarUsuario();
+          navigate("/iniciarsesion", { replace: true });
+          return;
         }
-
-        const response = await fetch(
-          `http://localhost:5000/usuario/${username}`
-        );
         const data = await response.json();
 
         if (data.success && data.user) {
@@ -60,7 +59,7 @@ export const EditarPerfil = () => {
     };
 
     loadUserData();
-  }, []);
+  }, [navigate]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -88,16 +87,15 @@ export const EditarPerfil = () => {
         throw new Error("Todos los campos son obligatorios");
       }
 
-      const response = await fetch("http://localhost:5000/actualizar-perfil", {
+      const response = await fetch("/api/perfil", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          username: localStorage.getItem("usuario"),
           name: userData.name,
           email: userData.email,
-          newUsername: userData.username,
+          username: userData.username,
           avatar: selectedIcon,
         }),
       });
@@ -108,13 +106,11 @@ export const EditarPerfil = () => {
         throw new Error(data.message || "Error al actualizar el perfil");
       }
 
-      // Actualizar localStorage con los nuevos datos
-      localStorage.setItem("nombreUsuario", userData.name);
-      localStorage.setItem("avatarSeleccionado", selectedIcon);
-
-      if (userData.username !== localStorage.getItem("usuario")) {
-        localStorage.setItem("usuario", userData.username);
-      }
+      recordarUsuario({
+        nombre: userData.name,
+        usuario: userData.username,
+        avatar: selectedIcon,
+      });
 
       toast.success("Perfil actualizado correctamente");
       setTimeout(() => navigate("/mainhome"), 1500);
@@ -135,13 +131,12 @@ export const EditarPerfil = () => {
     }
 
     try {
-      const response = await fetch("http://localhost:5000/cambiar-password", {
+      const response = await fetch("/api/cambiar-password", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          username: localStorage.getItem("usuario"),
           currentPassword: passwordData.currentPassword,
           newPassword: passwordData.newPassword,
         }),
@@ -275,7 +270,7 @@ export const EditarPerfil = () => {
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 text-gray-700"
                     placeholder="••••••••"
                     required
-                    minLength="6"
+                    minLength="8"
                   />
                 </div>
 
