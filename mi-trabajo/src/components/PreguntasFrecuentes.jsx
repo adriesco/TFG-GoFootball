@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import TextoLegal from "./TextoLegal";
 
 function PreguntasFrecuentes() {
@@ -30,9 +31,9 @@ function PreguntasFrecuentes() {
         3. ¿Cómo recupero mi contraseña?
       </h2>
       <p>
-        Si olvidaste tu contraseña, puedes hacer clic en «¿Olvidaste tu
-        contraseña?» en la página de inicio de sesión y seguir las
-        instrucciones para restablecerla.
+        Todavía no se puede recuperar una contraseña olvidada, así que te
+        recomendamos guardarla en un gestor de contraseñas. Si la sabes y
+        quieres cambiarla, puedes hacerlo en <Link to="/editarperfil">tu perfil</Link>.
       </p>
 
       <h2>
@@ -51,8 +52,8 @@ function PreguntasFrecuentes() {
         5. ¿Puedo eliminar mi cuenta?
       </h2>
       <p>
-        Sí, si deseas eliminar tu cuenta, contáctanos a través del correo de
-        soporte y gestionaremos tu solicitud.
+        Sí. Entra en <Link to="/editarperfil">tu perfil</Link>, pulsa «Eliminar mi cuenta» y confírmalo con
+        tu contraseña. Se borra al momento y no se puede deshacer.
       </p>
 
       <h2>

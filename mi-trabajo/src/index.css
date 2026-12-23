@@ -51,6 +51,9 @@
   .boton-premium {
     @apply boton bg-yellow-400 hover:bg-yellow-300;
   }
+  .boton-peligro {
+    @apply boton bg-red-400 hover:bg-red-300;
+  }
   .campo {
     @apply w-full min-h-11 px-3 rounded-lg bg-fondo border border-borde text-white placeholder:text-tenue/60
       focus:border-verde focus:outline-none focus:ring-1 focus:ring-verde;

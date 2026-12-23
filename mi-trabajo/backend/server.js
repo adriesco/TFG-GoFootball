@@ -238,6 +238,31 @@ api.post(
   })
 );
 
+// Pide la contraseña para que no baste con encontrar una sesión abierta.
+api.post(
+  "/eliminar-cuenta",
+  conSesion,
+  limitePassword,
+  ruta(async (req, res) => {
+    const password = validar.passwordActual(req.body.password);
+
+    const [filas] = await pool.execute(
+      "SELECT password FROM users WHERE id = ?",
+      [req.user.id]
+    );
+    if (!filas[0] || !(await bcrypt.compare(password, filas[0].password))) {
+      return res
+        .status(403)
+        .json({ success: false, message: "Contraseña incorrecta" });
+    }
+
+    // Las sesiones del usuario se borran con él (ON DELETE CASCADE).
+    await pool.execute("DELETE FROM users WHERE id = ?", [req.user.id]);
+    await cerrarSesion(pool, req, res);
+    res.json({ success: true, message: "Cuenta eliminada" });
+  })
+);
+
 api.get(
   "/clasificacion",
   ruta(async (req, res) => {

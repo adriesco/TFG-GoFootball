@@ -21,6 +21,9 @@ export const EditarPerfil = () => {
     confirmPassword: "",
   });
   const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [showDeleteForm, setShowDeleteForm] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const icons = [
     { src: "/avatar/hombre.png", nombre: "Hombre" },
@@ -162,6 +165,35 @@ export const EditarPerfil = () => {
     }
   };
 
+  const handleDeleteSubmit = async (e) => {
+    e.preventDefault();
+    setIsDeleting(true);
+
+    try {
+      const response = await fetch("/api/eliminar-cuenta", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ password: deletePassword }),
+      });
+
+      const data = await response.json();
+
+      if (!data.success) {
+        throw new Error(data.message || "Error al eliminar la cuenta");
+      }
+
+      olvidarUsuario();
+      toast.success("Tu cuenta se ha eliminado");
+      setTimeout(() => navigate("/", { replace: true }), 1500);
+    } catch (error) {
+      toast.error(error.message);
+      console.error("Error:", error);
+      setIsDeleting(false);
+    }
+  };
+
   if (isLoading) {
     return <p className="contenedor py-16 text-tenue">Cargando perfil...</p>;
   }
@@ -288,6 +320,45 @@ export const EditarPerfil = () => {
             />
             <button type="submit" className="boton">
               Guardar contraseña
+            </button>
+          </form>
+        )}
+      </section>
+
+      <section className="panel p-5 sm:p-8 mt-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-3xl">Eliminar cuenta</h2>
+          <button
+            type="button"
+            aria-expanded={showDeleteForm}
+            disabled={isDeleting}
+            onClick={() => {
+              setShowDeleteForm(!showDeleteForm);
+              setDeletePassword("");
+            }}
+            className="boton-secundario"
+          >
+            {showDeleteForm ? "Cancelar" : "Eliminar mi cuenta"}
+          </button>
+        </div>
+
+        {showDeleteForm && (
+          <form onSubmit={handleDeleteSubmit} className="space-y-5 mt-6 max-w-md">
+            <p>
+              Se borrarán tu nombre, tu correo, tu usuario y tu avatar. No se
+              puede deshacer.
+            </p>
+            <CampoTexto
+              etiqueta="Escribe tu contraseña para confirmar"
+              type="password"
+              name="deletePassword"
+              autoComplete="current-password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              required
+            />
+            <button type="submit" disabled={isDeleting} className="boton-peligro">
+              {isDeleting ? "Eliminando..." : "Eliminar definitivamente"}
             </button>
           </form>
         )}

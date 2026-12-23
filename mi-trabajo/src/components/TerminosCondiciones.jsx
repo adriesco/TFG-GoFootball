@@ -2,7 +2,7 @@ import TextoLegal from "./TextoLegal";
 
 function TerminosCondiciones() {
   return (
-    <TextoLegal titulo="Términos y condiciones">
+    <TextoLegal titulo="Términos y condiciones" fecha="1 de abril de 2025">
       <p>
         Bienvenido a GoFootball. Al
         utilizar nuestra plataforma, aceptas los siguientes términos y
