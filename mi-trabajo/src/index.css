@@ -1,3 +1,61 @@
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-500.css";
+@import "@fontsource/barlow/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-700.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-fondo text-white font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-titulo font-bold leading-none;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-verde;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+
+@layer components {
+  .contenedor {
+    @apply w-full max-w-6xl mx-auto px-4 sm:px-6;
+  }
+  .panel {
+    @apply bg-panel border border-borde rounded-xl;
+  }
+  .panel-pulsable {
+    @apply panel transition-colors hover:bg-realce hover:border-verde/50;
+  }
+  .boton {
+    @apply inline-flex items-center justify-center min-h-11 px-5 rounded-lg font-semibold transition-colors
+      bg-verde text-fondo hover:bg-green-300 disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .boton-secundario {
+    @apply boton bg-transparent text-white border border-borde hover:bg-realce;
+  }
+  .boton-premium {
+    @apply boton bg-yellow-400 hover:bg-yellow-300;
+  }
+  .campo {
+    @apply w-full min-h-11 px-3 rounded-lg bg-fondo border border-borde text-white placeholder:text-tenue/60
+      focus:border-verde focus:outline-none focus:ring-1 focus:ring-verde;
+  }
+  .titulo-seccion {
+    @apply text-3xl sm:text-4xl;
+  }
+}

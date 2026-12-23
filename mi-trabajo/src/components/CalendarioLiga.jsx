@@ -1,289 +1,76 @@
-import HeaderLigasEspana from "./SubHeaderLiga";
-import Footer from "./Footer";
-import toast, { Toaster } from "react-hot-toast";
-import { Link } from "react-router-dom";
-import HeaderLigas from "./HeaderLiga";
-import React, { useState } from "react";
+import { useState } from "react";
+import Modal from "./Modal";
+import Partido from "./Partido";
+import { calendario } from "../datos/liga";
+
+const etiqueta = (p) => (p.destacado ? "Destacado" : p.derbi ? "Derbi" : null);
+
+// "08/05/25" -> "jueves, 8 de mayo"
+function diaLargo(fecha) {
+  const [dia, mes, ano] = fecha.split("/").map(Number);
+  return new Date(2000 + ano, mes - 1, dia).toLocaleDateString("es-ES", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+}
+
+const dias = [...new Set(calendario.map((p) => p.fecha))].map((fecha) => ({
+  fecha,
+  partidos: calendario.filter((p) => p.fecha === fecha),
+}));
 
 function CalendarioLiga() {
-  const [recordatorios, setRecordatorios] = useState([]);
-  const [modalAbierto, setModalAbierto] = useState(false);
-  const [partidoSeleccionado, setPartidoSeleccionado] = useState(null);
-
-  const partidos = [
-    {
-      local: { nombre: "Real Madrid", escudo: "/escudos/liga/realmadrid.png" },
-      visitante: { nombre: "Girona", escudo: "/escudos/liga/girona.png" },
-      resultado: ["–", "–"],
-      fecha: "08/05/25",
-      hora: "21:00",
-      jornada: 35,
-      destacado: true,
-      tv: "DAZN",
-      estadio: "Santiago Bernabéu",
-      arbitro: "Mateu Lahoz",
-      temperatura: "18°C",
-    },
-    {
-      local: { nombre: "Barcelona", escudo: "/escudos/liga/barcelona.png" },
-      visitante: { nombre: "Betis", escudo: "/escudos/liga/betis.png" },
-      resultado: ["–", "–"],
-      fecha: "09/05/25",
-      hora: "18:30",
-      jornada: 35,
-      tv: "Movistar+",
-      estadio: "Spotify Camp Nou",
-      arbitro: "Gil Manzano",
-      temperatura: "20°C",
-    },
-    {
-      local: { nombre: "Sevilla", escudo: "/escudos/liga/sevilla.png" },
-      visitante: { nombre: "Valencia", escudo: "/escudos/liga/valencia.png" },
-      resultado: ["–", "–"],
-      fecha: "09/05/25",
-      hora: "20:45",
-      jornada: 35,
-      tv: "DAZN",
-      estadio: "Ramón Sánchez-Pizjuán",
-      arbitro: "Del Cerro Grande",
-      temperatura: "22°C",
-    },
-    {
-      local: { nombre: "Athletic", escudo: "/escudos/liga/athletic.png" },
-      visitante: { nombre: "Celta", escudo: "/escudos/liga/celta.png" },
-      resultado: ["–", "–"],
-      fecha: "10/05/25",
-      hora: "17:00",
-      jornada: 35,
-      tv: "Movistar+",
-      estadio: "San Mamés",
-      arbitro: "Jesús Gil Manzano",
-      temperatura: "17°C",
-    },
-    {
-      local: { nombre: "Atlético", escudo: "/escudos/liga/atleticomadrid.png" },
-      visitante: { nombre: "Mallorca", escudo: "/escudos/liga/mallorca.png" },
-      resultado: ["–", "–"],
-      fecha: "10/05/25",
-      hora: "21:00",
-      jornada: 35,
-      tv: "DAZN",
-      estadio: "Cívitas Metropolitano",
-      arbitro: "Guillermo Cuadra Fernández",
-      temperatura: "18°C",
-    },
-    {
-      local: { nombre: "Osasuna", escudo: "/escudos/liga/osasuna.png" },
-      visitante: { nombre: "Getafe", escudo: "/escudos/liga/getafe.png" },
-      resultado: ["–", "–"],
-      fecha: "11/05/25",
-      hora: "19:15",
-      jornada: 35,
-      tv: "Movistar+",
-      estadio: "El Sadar",
-      arbitro: "Javier Alberola Rojas",
-      temperatura: "16°C",
-    },
-    {
-      local: { nombre: "Alavés", escudo: "/escudos/liga/alaves.png" },
-      visitante: {
-        nombre: "Real Sociedad",
-        escudo: "/escudos/liga/realsociedad.png",
-      },
-      resultado: ["–", "–"],
-      fecha: "11/05/25",
-      hora: "21:00",
-      jornada: 35,
-      tv: "DAZN",
-      derbi: true,
-      estadio: "Mendizorroza",
-      arbitro: "Ricardo de Burgos Bengoetxea",
-      temperatura: "15°C",
-    },
-    {
-      local: { nombre: "Rayo", escudo: "/escudos/liga/rayovallecano.png" },
-      visitante: { nombre: "Espanyol", escudo: "/escudos/liga/espanyol.png" },
-      resultado: ["–", "–"],
-      fecha: "12/05/25",
-      hora: "16:00",
-      jornada: 35,
-      tv: "Movistar+",
-      estadio: "Vallecas",
-      arbitro: "Mario Melero López",
-      temperatura: "19°C",
-    },
-    {
-      local: { nombre: "Levante", escudo: "/escudos/liga/levante.png" },
-      visitante: {
-        nombre: "Villarreal",
-        escudo: "/escudos/liga/villareal.png",
-      },
-      resultado: ["–", "–"],
-      fecha: "12/05/25",
-      hora: "18:30",
-      jornada: 35,
-      tv: "DAZN",
-      estadio: "Butarque",
-      arbitro: "Alejandro Hernández",
-      temperatura: "20°C",
-    },
-    {
-      local: { nombre: "Oviedo", escudo: "/escudos/liga/oviedo.png" },
-      visitante: {
-        nombre: "Elche",
-        escudo: "/escudos/liga/elche.png",
-      },
-      resultado: ["–", "–"],
-      fecha: "12/05/25",
-      hora: "21:00",
-      jornada: 35,
-      tv: "Movistar+",
-      estadio: "Nuevo Mirandilla",
-      arbitro: "Santiago Jaime Latre",
-      temperatura: "22°C",
-    },
-  ];
+  const [partido, setPartido] = useState(null);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-green-900 text-white px-4 sm:px-6 py-6">
-      <HeaderLigas />
-      <HeaderLigasEspana />
-      <nav className="flex gap-4 sm:gap-6 border-b border-gray-700 pb-4 mb-6 text-sm sm:text-base mt-7">
-        <a
-          href="LigaEspañola"
-          className="text-gray-300 hover:text-green-400 pb-2 px-1"
-        >
-          Resultados
-        </a>
-        <a
-          href="CalendarioLiga"
-          className="text-white font-bold border-b-2 border-green-500 pb-2 px-1"
-        >
-          Calendario
-        </a>
-        <a
-          href="Clasificacion"
-          className="text-gray-300 hover:text-green-400 pb-2 px-1"
-        >
-          Clasificación
-        </a>
-        <a
-          href="fichajesliga"
-          className="text-gray-300 hover:text-green-400 pb-2 px-1"
-        >
-          Fichajes
-        </a>
-      </nav>
-      <Toaster position="bottom-right" />
+    <>
+      <h1 className="titulo-seccion">Próximos partidos</h1>
+      <p className="text-tenue mt-2">
+        Jornada {calendario[0].jornada}. Pulsa un partido para ver los detalles.
+      </p>
 
-      <div className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
-        <div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold mb-1 tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-green-300">
-            Próximos partidos
-          </h2>
-          <p className="text-md text-gray-300">
-            Jornada 35 - Temporada 2025/26
-          </p>
-        </div>
-      </div>
-
-      {/* Tarjetas */}
-      <div className="grid lg:grid-cols-2 xl:grid-cols-3 gap-5 mb-10">
-        {partidos.map((partido, i) => (
-          <div
-            key={i}
-            onClick={() => setPartidoSeleccionado(partido)}
-            className={`relative rounded-xl p-5 flex flex-col gap-4 shadow-lg transition-all duration-300 hover:shadow-green-500/30 hover:-translate-y-1 border cursor-pointer
-              ${
-                partido.destacado
-                  ? "border-yellow-400 bg-gradient-to-br from-gray-800 to-gray-900"
-                  : partido.derbi
-                  ? "border-red-400 bg-gradient-to-br from-gray-800 to-gray-900"
-                  : "border-gray-700 bg-gray-800"
-              }`}
-          >
-            <div className="flex justify-between items-center">
-              <div className="text-xs text-gray-400 font-medium">
-                Jornada {partido.jornada}
-              </div>
-              <div className="text-xs bg-gray-700 text-green-400 px-2 py-1 rounded-full">
-                {partido.tv}
-              </div>
-            </div>
-
-            <div className="flex justify-between items-center">
-              {/* Local */}
-              <div className="flex items-center gap-3 w-2/5">
-                <img
-                  src={partido.local.escudo}
-                  alt={partido.local.nombre}
-                  className="w-10 h-10 object-contain"
-                />
-                <span className="font-medium truncate">
-                  {partido.local.nombre}
-                </span>
-              </div>
-
-              {/* Info */}
-              <div className="flex flex-col items-center px-2">
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl font-bold text-gray-400">–</span>
-                  <span className="text-gray-400">-</span>
-                  <span className="text-2xl font-bold text-gray-400">–</span>
-                </div>
-                <div className="mt-1 text-xs bg-gray-700 text-white px-2 py-0.5 rounded-full">
-                  {partido.hora}
-                </div>
-              </div>
-
-              {/* Visitante */}
-              <div className="flex items-center gap-3 justify-end w-2/5">
-                <span className="font-medium truncate text-right">
-                  {partido.visitante.nombre}
-                </span>
-                <img
-                  src={partido.visitante.escudo}
-                  alt={partido.visitante.nombre}
-                  className="w-10 h-10 object-contain"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-between items-center mt-2 pt-2 border-t border-gray-700">
-              <span className="text-xs text-gray-400">{partido.fecha}</span>
-            </div>
+      {dias.map(({ fecha, partidos }) => (
+        <section key={fecha} className="mt-8">
+          <h2 className="text-2xl mb-3 first-letter:uppercase">{diaLargo(fecha)}</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {partidos.map((p) => (
+              <Partido
+                key={p.local.nombre}
+                local={p.local}
+                visitante={p.visitante}
+                centro={p.hora}
+                etiqueta={etiqueta(p)}
+                pie={p.tv}
+                onClick={() => setPartido(p)}
+              />
+            ))}
           </div>
-        ))}
-      </div>
+        </section>
+      ))}
 
-      {/* Modal de detalles de partido */}
-      {partidoSeleccionado && (
-        <div className="fixed inset-0 bg-black/80 flex justify-center items-center z-50">
-          <div className="bg-gray-900 p-6 rounded-xl shadow-lg w-11/12 sm:w-2/3 lg:w-1/2">
-            <h3 className="text-2xl font-bold mb-4">📋 Detalles del partido</h3>
-            <p>
-              <b>Estadio:</b> {partidoSeleccionado.estadio}
-            </p>
-            <p>
-              <b>Árbitro:</b> {partidoSeleccionado.arbitro}
-            </p>
-            <p>
-              <b>Temperatura:</b> {partidoSeleccionado.temperatura}
-            </p>
-            <div className="flex justify-end mt-6">
-              <button
-                onClick={() => setPartidoSeleccionado(null)}
-                className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg"
-              >
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </div>
+      {partido && (
+        <Modal
+          titulo={`${partido.local.nombre} - ${partido.visitante.nombre}`}
+          onCerrar={() => setPartido(null)}
+        >
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3">
+            {[
+              ["Fecha", `${diaLargo(partido.fecha)}, ${partido.hora}`],
+              ["Televisión", partido.tv],
+              ["Estadio", partido.estadio],
+              ["Árbitro", partido.arbitro],
+              ["Temperatura", partido.temperatura],
+            ].map(([dato, valor]) => (
+              <div key={dato} className="contents">
+                <dt className="text-tenue">{dato}</dt>
+                <dd className="font-medium first-letter:uppercase">{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </Modal>
       )}
-
-      <Footer />
-    </div>
+    </>
   );
 }
 

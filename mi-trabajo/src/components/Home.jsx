@@ -1,32 +1,57 @@
-import React from "react";
 import { Link } from "react-router-dom";
+import Campo from "./Campo";
 import Footer from "./Footer";
+import Marca from "./Marca";
 
 function Home() {
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-green-900 text-white">
-      <main className="flex flex-col items-center justify-center flex-grow text-center p-6">
-        <h1 className="text-4xl font-extrabold mb-4 opacity-0 animate-fade-in delay-100">
-          Bienvenido a <span className="text-green-400">GoFootball</span>
-        </h1>
+    <div className="min-h-screen flex flex-col">
+      <main className="relative flex-1 flex flex-col overflow-hidden bg-green-950">
+        <Campo className="absolute inset-0 w-full h-full" />
 
-        <p className="text-lg mb-6 opacity-0 animate-fade-in delay-300">
-          ¿Qué deseas hacer?
-        </p>
+        <div className="contenedor relative flex items-center justify-between h-20">
+          <Marca to="/" />
+          <Link to="/mainhome" className="py-3 font-medium text-green-100 hover:text-white">
+            Entrar sin cuenta
+          </Link>
+        </div>
 
-        <div className="flex gap-5 opacity-0 animate-fade-in delay-500">
-          <Link
-            to="/registro"
-            className="px-6 py-3 bg-green-500 text-green-950 font-semibold rounded-lg hover:bg-green-400 transition duration-300 transform hover:scale-105"
-          >
-            Registrarse
-          </Link>
-          <Link
-            to="/iniciarsesion"
-            className="px-6 py-3 bg-green-500 text-green-950 font-semibold rounded-lg hover:bg-green-400 transition duration-300 transform hover:scale-105"
-          >
-            Iniciar Sesión
-          </Link>
+        <div className="contenedor relative flex-1 grid lg:grid-cols-[5fr_6fr] gap-8 items-center">
+          <div className="pt-6 lg:pb-16">
+            <h1 className="text-5xl sm:text-7xl">Toda LaLiga, jornada a jornada</h1>
+            <p className="text-lg text-green-100 mt-5 max-w-md">
+              Resultados, calendario, clasificación y fichajes en un solo sitio.
+            </p>
+            <div className="flex flex-wrap gap-3 mt-8">
+              <Link to="/registro" className="boton px-7">
+                Registrarse
+              </Link>
+              <Link
+                to="/iniciarsesion"
+                className="boton-secundario px-7 border-green-100/40 hover:bg-green-900"
+              >
+                Iniciar sesión
+              </Link>
+            </div>
+          </div>
+
+          <div className="self-end flex justify-center items-end" aria-hidden="true">
+            <img
+              src="/jugadores/jude.png"
+              alt=""
+              className="w-2/5 max-w-72 -mr-[12%] brightness-75"
+            />
+            <img
+              src="/jugadores/lamine.png"
+              alt=""
+              className="relative z-10 w-1/2 max-w-sm"
+            />
+            <img
+              src="/jugadores/vinicius.png"
+              alt=""
+              className="w-2/5 max-w-72 -ml-[12%] brightness-75"
+            />
+          </div>
         </div>
       </main>
       <Footer />

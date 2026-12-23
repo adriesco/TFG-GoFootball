@@ -1,7 +1,9 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/ReactToastify.css";
+import CampoTexto from "./CampoTexto";
+import MarcoAcceso from "./MarcoAcceso";
 
 export default function Registro() {
   const [formData, setFormData] = useState({
@@ -12,7 +14,6 @@ export default function Registro() {
     confirmPassword: "",
   });
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -22,16 +23,15 @@ export default function Registro() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
-    setError("");
 
     if (!formData.usuario?.trim()) {
-      toast.error("⚠️ Debes elegir un nombre de usuario");
+      toast.error("Debes elegir un nombre de usuario");
       setIsLoading(false);
       return;
     }
 
     if (formData.password !== formData.confirmPassword) {
-      toast.error("⚠️ Las contraseñas no coinciden");
+      toast.error("Las contraseñas no coinciden");
       setIsLoading(false);
       return;
     }
@@ -39,14 +39,14 @@ export default function Registro() {
     // Validación simple de email (aún se puede hacer más robusta)
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(formData.email)) {
-      toast.error("⚠️ El correo electrónico no es válido");
+      toast.error("El correo electrónico no es válido");
       setIsLoading(false);
       return;
     }
 
     // Validación de contraseña mínima (el servidor la vuelve a comprobar)
     if (formData.password.length < 8) {
-      toast.error("⚠️ La contraseña debe tener al menos 8 caracteres");
+      toast.error("La contraseña debe tener al menos 8 caracteres");
       setIsLoading(false);
       return;
     }
@@ -77,95 +77,68 @@ export default function Registro() {
       }, 2000);
     } catch (error) {
       console.error("Error completo:", error);
-      toast.error(`❌ Error: ${error.message}`);
+      toast.error(`${error.message}`);
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="bg-gradient-to-br from-gray-900 via-gray-800 to-green-900 text-white min-h-screen flex flex-col justify-between">
-      <main className="flex flex-col items-center justify-center flex-grow text-center p-6">
-        <div className="flex items-center justify-center mb-6">
-          <h1 className="text-3xl font-extrabold mr-4">
-            Crear una cuenta en{" "}
-            <span className="text-green-300">GoFootball</span>
-          </h1>
-        </div>
-
-        <form
-          onSubmit={handleSubmit}
-          className="bg-white text-gray-900 p-6 rounded-lg shadow-lg w-full max-w-md space-y-4"
-        >
-          <div>
-            <label className="block font-semibold">Nombre</label>
-            <input
-              type="text"
-              name="nombre"
-              placeholder="Nombre"
-              onChange={handleChange}
-              className="w-full p-2 border rounded-lg focus:ring focus:ring-green-400"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold">Nombre de Usuario</label>
-            <input
-              type="text"
-              name="usuario"
-              placeholder="Usuario"
-              onChange={handleChange}
-              className="w-full p-2 border rounded-lg focus:ring focus:ring-green-400"
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold">Email</label>
-            <input
-              type="email"
-              name="email"
-              placeholder="correo@example.com"
-              onChange={handleChange}
-              className="w-full p-2 border rounded-lg focus:ring focus:ring-green-400"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold">Contraseña</label>
-            <input
-              type="password"
-              name="password"
-              placeholder="********"
-              onChange={handleChange}
-              className="w-full p-2 border rounded-lg focus:ring focus:ring-green-400"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold">Confirmar contraseña</label>
-            <input
-              type="password"
-              name="confirmPassword"
-              placeholder="********"
-              onChange={handleChange}
-              className="w-full p-2 border rounded-lg focus:ring focus:ring-green-400"
-              required
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="w-full bg-green-500 text-white p-3 rounded-lg mt-4 font-semibold hover:bg-green-600 transition duration-200"
-            disabled={isLoading}
-          >
-            {isLoading ? "Registrando..." : "Crear cuenta"}
-          </button>
-        </form>
-
-        <ToastContainer />
-      </main>
-    </div>
+    <MarcoAcceso titulo="Crear una cuenta">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <CampoTexto
+          etiqueta="Nombre"
+          name="nombre"
+          autoComplete="name"
+          maxLength={50}
+          onChange={handleChange}
+          required
+        />
+        <CampoTexto
+          etiqueta="Nombre de usuario"
+          name="usuario"
+          autoComplete="username"
+          maxLength={50}
+          onChange={handleChange}
+          required
+        />
+        <CampoTexto
+          etiqueta="Email"
+          type="email"
+          name="email"
+          autoComplete="email"
+          maxLength={100}
+          placeholder="tu@email.com"
+          onChange={handleChange}
+          required
+        />
+        <CampoTexto
+          etiqueta="Contraseña"
+          ayuda="Al menos 8 caracteres"
+          type="password"
+          name="password"
+          autoComplete="new-password"
+          onChange={handleChange}
+          required
+        />
+        <CampoTexto
+          etiqueta="Repite la contraseña"
+          type="password"
+          name="confirmPassword"
+          autoComplete="new-password"
+          onChange={handleChange}
+          required
+        />
+        <button type="submit" disabled={isLoading} className="boton w-full">
+          {isLoading ? "Registrando..." : "Crear cuenta"}
+        </button>
+      </form>
+      <p className="mt-6 text-tenue">
+        ¿Ya tienes cuenta?{" "}
+        <Link to="/iniciarsesion" className="font-semibold text-verde hover:underline">
+          Inicia sesión
+        </Link>
+      </p>
+      <ToastContainer position="top-center" theme="dark" />
+    </MarcoAcceso>
   );
 }

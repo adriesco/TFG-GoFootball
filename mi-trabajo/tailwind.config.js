@@ -3,14 +3,17 @@ export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
-      animation: {
-        "fade-in": "fadeIn 1s ease-out forwards",
+      colors: {
+        fondo: "#08130d",
+        panel: "#0f1f17",
+        realce: "#183024",
+        borde: "#26402f",
+        tenue: "#a3bbad",
+        verde: "#4ade80",
       },
-      keyframes: {
-        fadeIn: {
-          "0%": { opacity: "0" },
-          "100%": { opacity: "1" },
-        },
+      fontFamily: {
+        sans: ["Barlow", "system-ui", "sans-serif"],
+        titulo: ['"Barlow Condensed"', "Impact", "sans-serif"],
       },
     },
   },
