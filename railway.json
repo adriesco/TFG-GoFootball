@@ -5,7 +5,6 @@
     "dockerfilePath": "Dockerfile"
   },
   "deploy": {
-    "preDeployCommand": ["node scripts/crear-tablas.js"],
     "healthcheckPath": "/salud",
     "healthcheckTimeout": 60,
     "restartPolicyType": "ON_FAILURE",

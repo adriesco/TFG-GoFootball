@@ -7,6 +7,7 @@ const mysql = require("mysql2/promise");
 const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
 const config = require("./config");
 const validar = require("./validacion");
+const { crearTablas } = require("./scripts/crear-tablas");
 const { crearSesion, cerrarSesion, requiereSesion } = require("./sesiones");
 
 const COSTE_HASH = 12;
@@ -296,10 +297,12 @@ async function arrancar() {
   try {
     await pool.query("SELECT 1 FROM sesiones LIMIT 1");
   } catch (err) {
-    if (err.code === "ER_NO_SUCH_TABLE") {
+    if (err.code !== "ER_NO_SUCH_TABLE") throw err;
+    if (!config.enProduccion) {
       throw new Error("Falta preparar la base de datos: ejecuta npm run migrar");
     }
-    throw err;
+    await crearTablas(pool);
+    console.log("Base de datos nueva: tablas creadas");
   }
   app.listen(config.puerto, () => {
     console.log(`Servidor en el puerto ${config.puerto}`);
